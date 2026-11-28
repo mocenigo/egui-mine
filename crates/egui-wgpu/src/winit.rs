@@ -41,10 +41,19 @@ impl SurfaceState {
                 // wgpu's Metal backend.
                 if let Some(hal_surface) = unsafe { self.surface.as_hal::<wgpu::hal::api::Metal>() }
                 {
-                    hal_surface
-                        .render_layer()
-                        .lock()
-                        .setPresentsWithTransaction(self.resizing || self.present_with_transaction);
+                    let layer = hal_surface.render_layer().lock();
+                    layer.setPresentsWithTransaction(self.resizing || self.present_with_transaction);
+                    // Anchor a frame of the old size to the window's top left instead of
+                    // stretching it to the new bounds (the default), which wobbles during live
+                    // resize. "Top" is in the layer's own space, flipped in an AppKit view.
+                    // SAFETY: the gravity constants are immutable `NSString` statics of QuartzCore.
+                    layer.setContentsGravity(unsafe {
+                        if layer.contentsAreFlipped() {
+                            objc2_quartz_core::kCAGravityBottomLeft
+                        } else {
+                            objc2_quartz_core::kCAGravityTopLeft
+                        }
+                    });
                 }
             }
             _ => {
