@@ -403,7 +403,12 @@ impl<T: WinitApp> ApplicationHandler<UserEvent> for WinitAppWrapper<T> {
             log::trace!("Woke up to check next_repaint_time");
         }
 
-        self.check_redraw_requests(event_loop);
+        // A repaint scheduled here may paint an invisible window directly, and
+        // that pass can create viewports: it needs the event loop, as every other
+        // handler has it.
+        event_loop_context::with_event_loop_context(event_loop, || {
+            self.check_redraw_requests(event_loop);
+        });
     }
 
     fn window_event(
