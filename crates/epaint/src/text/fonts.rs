@@ -275,8 +275,8 @@ impl Fonts {
 
     /// Current size of the font image.
     /// Pass this to [`crate::Tessellator`].
-    pub fn font_image_size(&self) -> [usize; 2] {
-        self.fonts.glyphs.atlas().size()
+    pub fn font_image_resolution(&self) -> [usize; 2] {
+        self.fonts.glyphs.atlas().resolution()
     }
 
     /// Which font atlas the glyphs are in: a new value whenever the atlas is made, cleared (it got full) or rebuilt
@@ -408,8 +408,8 @@ impl FontsView<'_> {
 
     /// Current size of the font image.
     /// Pass this to [`crate::Tessellator`].
-    pub fn font_image_size(&self) -> [usize; 2] {
-        self.fonts.glyphs.atlas().size()
+    pub fn font_image_resolution(&self) -> [usize; 2] {
+        self.fonts.glyphs.atlas().resolution()
     }
 
     /// Which font atlas the glyphs are in: a new value whenever the atlas is made, cleared (it got full) or rebuilt
