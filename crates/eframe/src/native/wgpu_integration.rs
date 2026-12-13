@@ -1997,12 +1997,23 @@ fn render_immediate_viewport(
         &painting,
         viewport.show_after_first_paint,
     ) {
+        // An opaque window clears to the panel color: on macOS that is also what shows in the area a
+        // live resize uncovers before the next frame, which transparent black leaves white.
+        let clear_color = if painting.transparent.unwrap_or(false) {
+            [0.0, 0.0, 0.0, 0.0]
+        } else {
+            egui_ctx
+                .global_style()
+                .visuals
+                .panel_fill
+                .to_normalized_gamma_f32()
+        };
         let clipped_primitives = egui_ctx.tessellate(painting.shapes.clone(), pixels_per_point);
         // A paint that presented nothing leaves the window showing what it showed before.
         let presented = painter.paint_and_update_textures(
             ids.this,
             pixels_per_point,
-            [0.0, 0.0, 0.0, 0.0],
+            clear_color,
             &clipped_primitives,
             pending_delta,
             vec![],
