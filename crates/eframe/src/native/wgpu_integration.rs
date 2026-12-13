@@ -1306,6 +1306,7 @@ fn render_immediate_viewport(
     viewport.pending_delta.append(textures_delta);
 
     viewport.info.events.clear(); // they should have been processed
+    let transparent = viewport.builder.transparent;
     let (Some(egui_winit), Some(window)) = (&mut viewport.egui_winit, &viewport.window) else {
         return;
     };
@@ -1321,6 +1322,17 @@ fn render_immediate_viewport(
         }
     }
 
+    // An opaque window clears to the panel color: on macOS that is also what shows in the area a
+    // live resize uncovers before the next frame, which transparent black leaves white.
+    let clear_color = if transparent.unwrap_or(false) {
+        [0.0, 0.0, 0.0, 0.0]
+    } else {
+        egui_ctx
+            .global_style()
+            .visuals
+            .panel_fill
+            .to_normalized_gamma_f32()
+    };
     let clipped_primitives = egui_ctx.tessellate(shapes, pixels_per_point);
 
     let mut screenshot_commands = vec![];
@@ -1335,7 +1347,7 @@ fn render_immediate_viewport(
     painter.paint_and_update_textures(
         ids.this,
         pixels_per_point,
-        [0.0, 0.0, 0.0, 0.0],
+        clear_color,
         &clipped_primitives,
         &mut viewport.pending_delta,
         screenshot_commands,
