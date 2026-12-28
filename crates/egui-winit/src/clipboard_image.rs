@@ -1051,14 +1051,26 @@ mod tests {
     }
 
     #[test]
-    fn color_image_constructor_rejects_size_pixel_mismatch() {
-        assert!(
-            std::panic::catch_unwind(|| ColorImage::new([2, 2], vec![Color32::RED; 3])).is_err(),
-            "a short pixel buffer is rejected by the public constructor"
+    fn empty_color_image_is_rejected_before_codec_admission() {
+        let budget = Arc::new(CodecBudget::new(CODEC_BUDGET_BYTES));
+        let engine = CodecEngine::start_with_budget(Arc::clone(&budget)).expect("engine starts");
+        let image = ColorImage::new([0, 0], Vec::new());
+        let (sender, _receiver) = sync_channel(1);
+        let result = engine.submit_encode(
+            image,
+            Box::new(move |result| {
+                let _ = sender.send(result);
+            }),
         );
-        assert!(
-            std::panic::catch_unwind(|| ColorImage::new([1, 1], vec![Color32::RED; 2])).is_err(),
-            "a long pixel buffer is rejected by the public constructor"
+        let Err(error) = result else {
+            panic!("an empty image must be rejected");
+        };
+        assert_eq!(error.kind(), PasteErrorKind::InvalidInput);
+        assert_eq!(budget.used(), 0, "no codec permit was acquired");
+        assert_eq!(
+            engine.encode_mailbox.queue_len(),
+            0,
+            "no job reached the mailbox"
         );
     }
 
