@@ -33,6 +33,9 @@ struct SurfaceState {
     resizing: bool,
     needs_reconfigure: bool,
     needs_recreate: bool,
+    /// The clear color last given to the Metal layer as its background (macOS).
+    #[cfg(all(target_os = "macos", feature = "macos-window-resize-jitter-fix"))]
+    layer_background: Option<[f32; 4]>,
 }
 
 /// The size to configure a window's surface at, and the factor egui
@@ -677,6 +680,8 @@ impl Painter {
                 resizing,
                 needs_reconfigure: false,
                 needs_recreate: false,
+                #[cfg(all(target_os = "macos", feature = "macos-window-resize-jitter-fix"))]
+                layer_background: None,
             },
         );
         let Some(width) = NonZeroU32::new(width) else {
@@ -958,6 +963,25 @@ impl Painter {
         // capture. The screenshot callbacks stay in `capture_data`.
         if surface_state.width == 0 || surface_state.height == 0 {
             return None;
+        }
+
+        // While a window is resized, AppKit shows the area its last frame does not cover before the
+        // next frame arrives: the layer's background, so the clear color, not white.
+        #[cfg(all(target_os = "macos", feature = "macos-window-resize-jitter-fix"))]
+        if surface_state.layer_background != Some(clear_color) {
+            surface_state.layer_background = Some(clear_color);
+            // SAFETY: `as_hal::<Metal>()` returns `None` unless this surface is backed by wgpu's
+            // Metal backend.
+            if let Some(hal_surface) =
+                unsafe { surface_state.surface.as_hal::<wgpu::hal::api::Metal>() }
+            {
+                let [r, g, b, a] = clear_color.map(f64::from);
+                let color = objc2_core_graphics::CGColor::new_srgb(r, g, b, a);
+                hal_surface
+                    .render_layer()
+                    .lock()
+                    .setBackgroundColor(Some(&color));
+            }
         }
 
         let mut encoder =

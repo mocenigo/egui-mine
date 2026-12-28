@@ -2745,10 +2745,21 @@ fn render_immediate_viewport(
             );
         }
 
+        // An opaque window clears to the panel color, not to transparent black: on macOS the
+        // layer shows this color in the area a live resize uncovers before the next frame.
+        let clear_color = if transparent_hint {
+            [0.0, 0.0, 0.0, 0.0]
+        } else {
+            egui_ctx
+                .global_style()
+                .visuals
+                .panel_fill
+                .to_normalized_gamma_f32()
+        };
         egui_glow::painter::clear(
             painter.borrow().gl(),
             screen_size_in_pixels,
-            [0.0, 0.0, 0.0, 0.0],
+            clear_color,
         );
 
         painter.borrow_mut().paint_and_update_textures(
@@ -2758,13 +2769,11 @@ fn render_immediate_viewport(
             pending_delta,
         );
 
-        // For windowless documents on Wayland, winit declares non-transparent windows fully opaque. This pass
-        // cleared to transparent black and painted on top of that, so the buffer still has alpha
-        // below one wherever nothing opaque was painted. Some compositors then show stale pixels of
-        // whatever was beneath the window there, so make the buffer as opaque as its declaration.
-        // The swap below commits the opaque region last given to winit, which `transparent_hint`
-        // follows as each command is applied. `Transparent` commands from this pass are applied
-        // after the swap, so like the region they take effect with the next frame.
+        // For windowless documents on Wayland, winit declares non-transparent windows fully opaque.
+        // Make the buffer as opaque as its declaration after painting. The swap below commits the
+        // opaque region last given to winit, which `transparent_hint` follows as each command is
+        // applied. `Transparent` commands from this pass are applied after the swap, so like the
+        // region they take effect with the next frame.
         if use_opaque_immediate_framebuffer(logical_root, transparent_hint)
             && is_wayland_window(window)
         {

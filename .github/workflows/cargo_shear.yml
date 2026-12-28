@@ -12,11 +12,15 @@ jobs:
   cargo-shear:
     runs-on: ubuntu-latest
     steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Install Cargo Shear
-        uses: taiki-e/install-action@v2.48.7
+        uses: step-security/taiki-e-install-action@76747d22a7567cc4438546a84f11bdf18e670ab8 # v2.87.32
         with:
           tool: cargo-shear@1.11.2
 
