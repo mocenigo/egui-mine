@@ -98,23 +98,23 @@ mod probe {
     }
 
     fn color_rgba(image: &ColorImage) -> Vec<u8> {
-        let mut bytes = Vec::with_capacity(image.pixels.len() * 4);
-        for pixel in &image.pixels {
+        let mut bytes = Vec::with_capacity(image.pixels().len() * 4);
+        for pixel in image.pixels() {
             bytes.extend_from_slice(&pixel.to_srgba_unmultiplied());
         }
         bytes
     }
 
     fn premultiplied_rgba(image: &ColorImage) -> Vec<u8> {
-        let mut bytes = Vec::with_capacity(image.pixels.len() * 4);
-        for pixel in &image.pixels {
+        let mut bytes = Vec::with_capacity(image.pixels().len() * 4);
+        for pixel in image.pixels() {
             bytes.extend_from_slice(&pixel.to_array());
         }
         bytes
     }
 
     fn alpha_bytes(image: &ColorImage) -> Vec<u8> {
-        image.pixels.iter().map(|pixel| pixel.a()).collect()
+        image.pixels().iter().map(|pixel| pixel.a()).collect()
     }
 
     fn hex(bytes: &[u8]) -> String {
@@ -132,9 +132,9 @@ mod probe {
     }
 
     fn seed_matches(image: &ColorImage) -> bool {
-        image.size == [2, 2]
-            && image.pixels.len() == SEED_RGBA.len()
-            && core::iter::zip(&image.pixels, SEED_RGBA)
+        image.resolution() == [2, 2]
+            && image.pixels().len() == SEED_RGBA.len()
+            && core::iter::zip(image.pixels(), SEED_RGBA)
                 .all(|(pixel, expected)| pixel.to_srgba_unmultiplied() == expected)
     }
 
@@ -144,9 +144,9 @@ mod probe {
         let alpha = alpha_bytes(image);
         println!(
             "{label} frame={frame} index={index} dims={}x{} pixels={} rgba_hex={} rgba_fnv={:016x} premult_hex={} alpha_hex={} seed_match={}",
-            image.size[0],
-            image.size[1],
-            image.pixels.len(),
+            image.resolution()[0],
+            image.resolution()[1],
+            image.pixels().len(),
             hex(&rgba),
             fnv1a(&rgba),
             hex(&premultiplied),
@@ -462,7 +462,8 @@ mod probe {
                     log_image("PLATFORM_IMAGE", frame, index, image);
                     println!(
                         "FRAME {frame} PLATFORM_COMMAND index={index} kind=CopyImage dims={}x{}",
-                        image.size[0], image.size[1]
+                        image.resolution()[0],
+                        image.resolution()[1]
                     );
                 }
                 OutputCommand::TextSelectionSettled(text) => {

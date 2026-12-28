@@ -122,37 +122,33 @@ struct ImageAdmission {
 }
 
 /// Validate the declared size and actual pixel buffer together before any admission or codec
-/// work. A `ColorImage` has public fields, so dimensions alone are not a trustworthy description
-/// of the vector that the worker will iterate.
+/// work. `ColorImage` constructors enforce this invariant; keep the defensive check at the
+/// clipboard boundary and charge any retained vector capacity beyond the logical pixel count.
 fn validate_color_image_admission(image: &ColorImage) -> Result<ImageAdmission, PasteError> {
-    let pixels = validate_image_size(image.size)?;
-    if image.pixels.len() != pixels {
+    let resolution = image.resolution();
+    let pixels = validate_image_size(resolution)?;
+    if image.pixels().len() != pixels {
         return Err(codec_error(
             PasteErrorKind::InvalidInput,
             format!(
                 "image size {}x{} requires {pixels} pixels, but the buffer has {}",
-                image.size[0],
-                image.size[1],
-                image.pixels.len()
+                resolution[0],
+                resolution[1],
+                image.pixels().len()
             ),
         ));
     }
     let logical_bytes = pixels
         .checked_mul(COLOR_BYTES)
         .ok_or_else(|| codec_error(PasteErrorKind::TooLarge, "image byte count overflowed"))?;
-    let retained_bytes = image
-        .pixels
-        .capacity()
+    let capacity = image.pixels_capacity();
+    let retained_bytes = capacity
         .checked_mul(COLOR_BYTES)
         .ok_or_else(|| codec_error(PasteErrorKind::TooLarge, "image capacity overflowed"))?;
     Ok(ImageAdmission {
         pixels,
         converted_bytes: logical_bytes,
-        retained_capacity_bytes: if image.pixels.capacity() > pixels {
-            retained_bytes
-        } else {
-            0
-        },
+        retained_capacity_bytes: if capacity > pixels { retained_bytes } else { 0 },
     })
 }
 
@@ -256,7 +252,7 @@ type DecodeCompletion = Box<dyn FnOnce(Result<DecodedPasteImage, PasteError>) + 
 struct EncodeJob {
     image: ColorImage,
 
-    /// The validated logical pixel count, equal to `image.pixels.len()`.
+    /// The validated logical pixel count, equal to `image.pixels().len()`.
     pixels: usize,
     permit: CodecPermit,
     completion: EncodeCompletion,
@@ -500,7 +496,7 @@ impl CodecEngine {
         image: ColorImage,
         completion: EncodeCompletion,
     ) -> Result<Arc<dyn JobCancellation>, PasteError> {
-        // Validate the public size fields and actual pixel buffer together before admission.
+        // Validate the declared resolution and actual pixel buffer together before admission.
         // The permit covers the conversion buffer, the encoded output and any retained capacity
         // beyond the logical pixel count. The encoder's bounded writer acquires winit's PNG
         // permit before allocating its output.
@@ -639,11 +635,11 @@ fn run_encode(job: EncodeJob) {
         permit: _permit,
         completion,
     } = job;
-    let [width, height] = image.size;
+    let [width, height] = image.resolution();
     // Recheck the invariant that made admission and the conversion reserve exact. This is a
     // cheap defensive check, not a second admission path.
     let converted_bytes = match pixels.checked_mul(COLOR_BYTES) {
-        Some(bytes) if image.pixels.len() == pixels => bytes,
+        Some(bytes) if image.pixels().len() == pixels => bytes,
         _ => {
             completion(Err(codec_error(
                 PasteErrorKind::Internal,
@@ -668,7 +664,7 @@ fn run_encode(job: EncodeJob) {
         )));
         return;
     }
-    for pixel in &image.pixels {
+    for pixel in image.pixels() {
         // The validated length and exact reserve guarantee this cannot grow the vector.
         rgba.extend_from_slice(&pixel.to_srgba_unmultiplied());
     }
@@ -1055,34 +1051,14 @@ mod tests {
     }
 
     #[test]
-    fn malformed_color_image_is_rejected_before_codec_admission() {
-        let budget = Arc::new(CodecBudget::new(CODEC_BUDGET_BYTES));
-        let engine = CodecEngine::start_with_budget(Arc::clone(&budget)).expect("engine starts");
-        let mut image = ColorImage::new([2, 2], vec![Color32::RED; 4]);
-        image.pixels.truncate(3);
-        let mut extra_pixels = ColorImage::new([1, 1], vec![Color32::RED]);
-        extra_pixels.pixels.push(Color32::RED);
-        assert_eq!(
-            validate_color_image(&extra_pixels).unwrap_err().kind(),
-            PasteErrorKind::InvalidInput,
-            "a buffer longer than its dimensions is malformed too"
+    fn color_image_constructor_rejects_size_pixel_mismatch() {
+        assert!(
+            std::panic::catch_unwind(|| ColorImage::new([2, 2], vec![Color32::RED; 3])).is_err(),
+            "a short pixel buffer is rejected by the public constructor"
         );
-        let (sender, _receiver) = sync_channel(1);
-        let result = engine.submit_encode(
-            image,
-            Box::new(move |result| {
-                let _ = sender.send(result);
-            }),
-        );
-        let Err(error) = result else {
-            panic!("a size/pixels mismatch must be rejected");
-        };
-        assert_eq!(error.kind(), PasteErrorKind::InvalidInput);
-        assert_eq!(budget.used(), 0, "no codec permit was acquired");
-        assert_eq!(
-            engine.encode_mailbox.queue_len(),
-            0,
-            "no job reached the mailbox"
+        assert!(
+            std::panic::catch_unwind(|| ColorImage::new([1, 1], vec![Color32::RED; 2])).is_err(),
+            "a long pixel buffer is rejected by the public constructor"
         );
     }
 
@@ -1090,8 +1066,7 @@ mod tests {
     fn retained_pixel_capacity_beyond_logical_size_is_charged() {
         let mut pixels = Vec::with_capacity(1024);
         pixels.push(Color32::RED);
-        let mut image = ColorImage::new([1, 1], vec![Color32::RED]);
-        image.pixels = pixels;
+        let image = ColorImage::new([1, 1], pixels);
         let admission = validate_color_image_admission(&image).expect("valid image");
         assert_eq!(admission.pixels, 1);
         assert_eq!(admission.converted_bytes, COLOR_BYTES);
@@ -1167,13 +1142,13 @@ mod tests {
     fn decode_converts_straight_alpha_to_premultiplied() {
         let png = encoded_png(2, 1, &[255, 0, 0, 255, 255, 255, 255, 128]);
         let image = decode_png(&png).expect("valid PNG decodes");
-        assert_eq!(image.size, [2, 1]);
+        assert_eq!(image.resolution(), [2, 1]);
         assert_eq!(
-            image.pixels[0],
+            image.pixels()[0],
             Color32::from_rgba_unmultiplied(255, 0, 0, 255)
         );
         assert_eq!(
-            image.pixels[1],
+            image.pixels()[1],
             Color32::from_rgba_unmultiplied(255, 255, 255, 128)
         );
     }
@@ -1188,12 +1163,12 @@ mod tests {
             ],
         );
         let mut rgba = Vec::new();
-        for pixel in &image.pixels {
+        for pixel in image.pixels() {
             rgba.extend_from_slice(&pixel.to_srgba_unmultiplied());
         }
         let png = encoded_png(2, 1, &rgba);
         let decoded = decode_png(&png).expect("roundtrip decodes");
-        assert_eq!(decoded.pixels, image.pixels);
+        assert_eq!(decoded.pixels(), image.pixels());
     }
     #[test]
     fn expired_decode_deadline_fails_before_allocation() {

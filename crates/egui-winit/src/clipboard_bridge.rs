@@ -207,7 +207,7 @@ pub(crate) struct DecodedPasteImage {
 impl core::fmt::Debug for DecodedPasteImage {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.debug_struct("DecodedPasteImage")
-            .field("size", &self.image.size)
+            .field("size", &self.image.resolution())
             .finish_non_exhaustive()
     }
 }
@@ -2661,7 +2661,7 @@ mod tests {
         assert_eq!(outcomes.len(), 1);
         match &outcomes[0] {
             PasteOutcome::RegularImage(decoded) => {
-                assert_eq!(decoded.image.size, [1, 1]);
+                assert_eq!(decoded.image.resolution(), [1, 1]);
             }
             other => panic!("unexpected outcome: {other:?}"),
         }

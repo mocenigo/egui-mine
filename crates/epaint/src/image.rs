@@ -265,6 +265,12 @@ impl ColorImage {
         &self.pixels
     }
 
+    /// The capacity of the underlying pixel vector, in pixels.
+    #[inline]
+    pub fn pixels_capacity(&self) -> usize {
+        self.pixels.capacity()
+    }
+
     /// The pixels in the image, row-major.
     #[inline]
     pub fn pixels_mut(&mut self) -> &mut [Color32] {
