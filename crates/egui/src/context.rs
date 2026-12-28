@@ -3069,7 +3069,7 @@ impl Context {
     ///         });
     ///
     ///         // Show the image:
-    ///         ui.image((texture.id(), texture.size_vec2()));
+    ///         ui.image((texture.id(), texture.resolution_vec2()));
     ///     }
     /// }
     /// ```

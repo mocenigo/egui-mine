@@ -33,6 +33,7 @@ struct SurfaceState {
     resizing: bool,
     needs_reconfigure: bool,
     needs_recreate: bool,
+
     /// The clear color last given to the Metal layer as its background (macOS).
     #[cfg(all(target_os = "macos", feature = "macos-window-resize-jitter-fix"))]
     layer_background: Option<[f32; 4]>,

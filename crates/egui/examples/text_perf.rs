@@ -847,7 +847,7 @@ fn take_textures(out: &mut egui::FullOutput) -> TextureUploads {
     for deltas in out.textures_delta.set.values() {
         for delta in deltas {
             uploads.deltas += 1;
-            let [width, height] = delta.image.size();
+            let [width, height] = delta.image.resolution();
             uploads.bytes = uploads
                 .bytes
                 .saturating_add(width * height * delta.image.bytes_per_pixel());
@@ -1110,7 +1110,7 @@ fn run() -> Result<bool, String> {
     // Tessellation of the cached ASCII galley.
     let atlas_fill_ratio = fonts_cached.font_atlas_fill_ratio();
     let atlas = fonts_cached.texture_atlas();
-    let atlas_size = atlas.size();
+    let atlas_size = atlas.resolution();
     let prepared_discs = atlas.prepared_discs();
     let tess_options = egui::epaint::tessellator::TessellationOptions {
         coarse_tessellation_culling: false,
