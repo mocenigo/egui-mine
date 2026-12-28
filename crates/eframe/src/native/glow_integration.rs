@@ -2756,11 +2756,7 @@ fn render_immediate_viewport(
                 .panel_fill
                 .to_normalized_gamma_f32()
         };
-        egui_glow::painter::clear(
-            painter.borrow().gl(),
-            screen_size_in_pixels,
-            clear_color,
-        );
+        egui_glow::painter::clear(painter.borrow().gl(), screen_size_in_pixels, clear_color);
 
         painter.borrow_mut().paint_and_update_textures(
             screen_size_in_pixels,

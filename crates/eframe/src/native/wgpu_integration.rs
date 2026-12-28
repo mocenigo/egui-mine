@@ -2256,7 +2256,6 @@ fn render_immediate_viewport(
         viewport.requested_visible = Some(visible);
     }
 
-
     // As in the regular frame path, an `IMEAllowed` command must take effect before this
     // pass publishes surrounding text.
     let ime_commands = take_ime_allowed_commands(&mut viewport_output, ids.this);
