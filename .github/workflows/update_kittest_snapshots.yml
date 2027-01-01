@@ -19,7 +19,11 @@ jobs:
       contents: write
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Harden runner
+        uses: step-security/harden-runner@v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@v4.4.0
         with:
           lfs: true
           # We can't use the workflow token since that would prevent our commit to cause further workflows.
@@ -37,7 +41,7 @@ jobs:
       - name: Git status
         run: git status
 
-      - uses: stefanzweifel/git-auto-commit-action@v6
+      - uses: step-security/git-auto-commit-action@v6.0.2
         with:
           commit_message: 'Update snapshot images'
 

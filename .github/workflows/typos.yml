@@ -10,8 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@v2.22.4
+        with:
+          egress-policy: audit
       - name: Checkout Actions Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.4.0
 
       - name: Check spelling of entire workspace
         uses: crate-ci/typos@v1.38.0

@@ -18,11 +18,15 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - name: Harden runner
+        uses: step-security/harden-runner@v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@v4.4.0
         with:
           lfs: true
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: step-security/dtolnay-rust-toolchain@v1.0.0
         with:
           toolchain: 1.95.0
 
@@ -35,7 +39,7 @@ jobs:
           execute_install_scripts: true
 
       - name: Set up cargo cache
-        uses: Swatinem/rust-cache@v2
+        uses: step-security/rust-cache@v2.9.2
         with:
           # Only `main` writes to the cache, so PR caches can't evict it (10 GB repository limit).
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -79,8 +83,12 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Harden runner
+        uses: step-security/harden-runner@v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@v4.4.0
+      - uses: step-security/dtolnay-rust-toolchain@v1.0.0
         with:
           toolchain: 1.95.0
           targets: wasm32-unknown-unknown
@@ -88,7 +96,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install libgtk-3-dev libatk1.0-dev
 
       - name: Set up cargo cache
-        uses: Swatinem/rust-cache@v2
+        uses: step-security/rust-cache@v2.9.2
         with:
           # Only `main` writes to the cache, so PR caches can't evict it (10 GB repository limit).
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -122,15 +130,19 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - name: Harden runner
+        uses: step-security/harden-runner@v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@v4.4.0
       - run: sudo apt-get update && sudo apt-get install libgtk-3-dev libatk1.0-dev
 
       - name: Set up cargo cache
-        uses: Swatinem/rust-cache@v2
+        uses: step-security/rust-cache@v2.9.2
         with:
           # Only `main` writes to the cache, so PR caches can't evict it (10 GB repository limit).
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: step-security/dtolnay-rust-toolchain@v1.0.0
         with:
           toolchain: ${{env.NIGHTLY_VERSION}}
           targets: wasm32-unknown-unknown
@@ -163,8 +175,12 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: EmbarkStudios/cargo-deny-action@v2
+      - name: Harden runner
+        uses: step-security/harden-runner@v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@v4.4.0
+      - uses: EmbarkStudios/cargo-deny-action@v2.1.1
         with:
           rust-version: "1.95.0"
           log-level: error
@@ -178,15 +194,19 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - name: Harden runner
+        uses: step-security/harden-runner@v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@v4.4.0
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: step-security/dtolnay-rust-toolchain@v1.0.0
         with:
           toolchain: 1.95.0
           targets: aarch64-linux-android
 
       - name: Set up cargo cache
-        uses: Swatinem/rust-cache@v2
+        uses: step-security/rust-cache@v2.9.2
         with:
           # Only `main` writes to the cache, so PR caches can't evict it (10 GB repository limit).
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -203,15 +223,19 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - name: Harden runner
+        uses: step-security/harden-runner@v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@v4.4.0
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: step-security/dtolnay-rust-toolchain@v1.0.0
         with:
           toolchain: 1.95.0
           targets: aarch64-apple-ios
 
       - name: Set up cargo cache
-        uses: Swatinem/rust-cache@v2
+        uses: step-security/rust-cache@v2.9.2
         with:
           # Only `main` writes to the cache, so PR caches can't evict it (10 GB repository limit).
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -227,13 +251,17 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Harden runner
+        uses: step-security/harden-runner@v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@v4.4.0
+      - uses: step-security/dtolnay-rust-toolchain@v1.0.0
         with:
           toolchain: 1.95.0
 
       - name: Set up cargo cache
-        uses: Swatinem/rust-cache@v2
+        uses: step-security/rust-cache@v2.9.2
         with:
           # Only `main` writes to the cache, so PR caches can't evict it (10 GB repository limit).
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -250,15 +278,19 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - name: Harden runner
+        uses: step-security/harden-runner@v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@v4.4.0
         with:
           lfs: true
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: step-security/dtolnay-rust-toolchain@v1.0.0
         with:
           toolchain: 1.95.0
 
       - name: Set up cargo cache
-        uses: Swatinem/rust-cache@v2
+        uses: step-security/rust-cache@v2.9.2
         with:
           # Only `main` writes to the cache, so PR caches can't evict it (10 GB repository limit).
           save-if: ${{ github.ref == 'refs/heads/main' }}
