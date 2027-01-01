@@ -1533,8 +1533,8 @@ mod tests {
             let set = Arc::clone(&called);
             let completed = Arc::clone(&painter.completed_screenshots);
             let callback = egui::ScreenshotCallback::new(move |image| {
-                assert_eq!(image.size, [1, 1]);
-                assert_eq!(image.pixels.len(), 1);
+                assert_eq!(image.resolution(), [1, 1]);
+                assert_eq!(image.pixels().len(), 1);
                 assert!(
                     completed.lock().is_empty(),
                     "callbacks run without the queue lock"
