@@ -207,7 +207,7 @@ pub(crate) struct DecodedPasteImage {
 impl core::fmt::Debug for DecodedPasteImage {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.debug_struct("DecodedPasteImage")
-            .field("size", &self.image.size)
+            .field("size", &self.image.size())
             .finish_non_exhaustive()
     }
 }
